@@ -2,13 +2,13 @@ use std::collections::HashMap;
 
 fn main() {
     let mut cache = HashMap::<&'static str, u16>::new();
-    let part1 = solve_for("a", &wires(), &mut cache);
+    let part1 = solve_for("a", &wires(), &mut cache, 0);
     println!("Part 1: {part1}");
 
     let mut wires = wires();
     wires.insert("b", Gate::Value(part1));
     cache.clear();
-    let part2 = solve_for("a", &wires, &mut cache);
+    let part2 = solve_for("a", &wires, &mut cache,0 );
     println!("Part 2: {part2}");
 }
 
@@ -40,11 +40,15 @@ fn wires() -> HashMap<&'static str, Gate> {
         })
 }
 
+#[allow(clippy::only_used_in_recursion)]
 fn solve_for(
     wire_name: &'static str,
     circuit: &HashMap<&str, Gate>,
     cache: &mut HashMap<&'static str, u16>,
+    mut depth: usize,
 ) -> u16 {
+    depth += 1;
+    //println!("{depth}");
     if let Some(number) = cache.get(wire_name) {
         return *number;
     }
@@ -57,12 +61,12 @@ fn solve_for(
     let gate = circuit[wire_name];
     let result = match gate {
         Gate::Value(number) => number,
-        Gate::Wire(name) => solve_for(name, circuit, cache),
-        Gate::And(a, b) => solve_for(a, circuit, cache) & solve_for(b, circuit, cache),
-        Gate::Or(a, b) => solve_for(a, circuit, cache) | solve_for(b, circuit, cache),
-        Gate::LShift(name, steps) => solve_for(name, circuit, cache) << steps,
-        Gate::RShift(name, steps) => solve_for(name, circuit, cache) >> steps,
-        Gate::Not(name) => !solve_for(name, circuit, cache),
+        Gate::Wire(name) => solve_for(name, circuit, cache, depth),
+        Gate::And(a, b) => solve_for(a, circuit, cache, depth) & solve_for(b, circuit, cache, depth),
+        Gate::Or(a, b) => solve_for(a, circuit, cache, depth) | solve_for(b, circuit, cache, depth),
+        Gate::LShift(name, steps) => solve_for(name, circuit, cache, depth) << steps,
+        Gate::RShift(name, steps) => solve_for(name, circuit, cache, depth) >> steps,
+        Gate::Not(name) => !solve_for(name, circuit, cache, depth),
     };
     cache.insert(wire_name, result);
     result
